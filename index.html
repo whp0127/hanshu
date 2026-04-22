@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>高中数学全函数探索器-手机适配版</title>
+    <style>
+        :root {
+            --primary-color: #0366d6;
+            --bg-color: #f4f6f8;
+            --panel-bg: #ffffff;
+            --border-color: #e1e4e8;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* 响应式布局：默认电脑端左右，手机端上下 */
+        @media (max-width: 850px) {
+            body { padding: 10px; }
+            .container {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .controls-panel {
+                width: 100% !important;
+            }
+            .canvas-container {
+                min-height: 350px;
+            }
+            h2 { font-size: 18px; }
+            .equation-display { font-size: 16px !important; }
+        }
+
+        .controls-panel {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex-shrink: 0;
+        }
+
+        .canvas-container {
+            flex-grow: 1;
+            position: relative;
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            max-width: 100%;
+            height: auto;
+            touch-action: none; /* 防止触摸绘图时页面滚动 */
+        }
+
+        h2 { margin: 0; color: #24292e; }
+        .subtitle { font-size: 12px; color: #586069; line-height: 1.4; }
+        
+        .form-group {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #d1d5da;
+            font-size: 14px;
+            appearance: none;
+            background: #fff url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23586069'%3E%3Cpath d='M6 8.825L1.175 4 2.59 2.585 6 6l3.415-3.415L10.825 4z'/%3E%3C/svg%3E") no-repeat right 10px center;
+        }
+
+        .slider-group { margin-top: 15px; }
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+        .slider-value { color: var(--primary-color); font-weight: bold; }
+
+        input[type=range] {
+            width: 100%;
+            height: 25px; /* 增大触摸高度 */
+            cursor: pointer;
+        }
+
+        .equation-display {
+            background: #e6ffed;
+            color: #22863a;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+            border: 1px solid #34d058;
+            font-size: 18px;
+            font-family: "Times New Roman", serif;
+        }
+
+        .feature-info {
+            font-size: 12px;
+            color: #d73a49;
+            margin-top: 5px;
+            text-align: center;
+            min-height: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="controls-panel">
+        <div>
+            <h2>全函数探索器 (移动版)</h2>
+            <div class="subtitle">拖动滑块实时观察图像变换。PC端和手机端均已自动适配。</div>
+        </div>
+
+        <div class="form-group">
+            <label>选择函数类型</label>
+            <select id="funcSelect">
+                <option value="linear">一次函数 (y = kx + b)</option>
+                <option value="quad" selected>二次函数 (y = ax² + bx + c)</option>
+                <option value="cubic">三次函数 (y = ax³ + bx² + cx + d)</option>
+                <option value="power">幂函数 (y = xᵃ)</option>
+                <option value="inverse">反比例函数 (y = k/x)</option>
+                <option value="exp">指数函数 (y = aˣ)</option>
+                <option value="log">对数函数 (y = logₐ x)</option>
+                <option value="trig">三角函数 (y = Asin(ωx))</option>
+                <option value="tick">对勾函数 (y = x + a/x)</option>
+                <option value="abs">绝对值函数 (y = |x² - a|)</option>
+            </select>
+        </div>
+
+        <div class="form-group" id="slidersContainer"></div>
+
+        <div class="equation-display" id="equationText">y = x²</div>
+        <div class="feature-info" id="featureText"></div>
+    </div>
+
+    <div class="canvas-container" id="canvasWrapper">
+        <canvas id="mathCanvas"></canvas>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('mathCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('canvasWrapper');
+    const funcSelect = document.getElementById('funcSelect');
+    const slidersContainer = document.getElementById('slidersContainer');
+    const equationText = document.getElementById('equationText');
+    const featureText = document.getElementById('featureText');
+
+    let scale = 35; 
+    let params = {};
+
+    function setupCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = wrapper.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        canvas.style.width = `${rect.width}px`;
+        canvas.style.height = `${rect.height}px`;
+        ctx.scale(dpr, dpr);
+        scale = rect.width / 15; // 动态比例
+        draw();
+    }
+
+    function toCanvas(x, y) {
+        const centerX = canvas.width / (2 * (window.devicePixelRatio || 1));
+        const centerY = canvas.height / (2 * (window.devicePixelRatio || 1));
+        return { cx: centerX + x * scale, cy: centerY - y * scale };
+    }
+
+    const configs = {
+        linear: {
+            sliders: [{id:'k',label:'斜率 k',min:-5,max:5,step:0.5,def:1},{id:'b',label:'截距 b',min:-5,max:5,step:0.5,def:0}],
+            calc: x => params.k * x + params.b,
+            fmt: () => `y = ${params.k}x ${params.b>=0?'+':''} ${params.b}`
+        },
+        quad: {
+            sliders: [{id:'a',label:'a',min:-2,max:2,step:0.1,def:1},{id:'b',label:'b',min:-4,max:4,step:0.1,def:0},{id:'c',label:'c',min:-4,max:4,step:0.1,def:-2}],
+            calc: x => params.a*x*x + params.b*x + params.c,
+            fmt: () => `y = ${params.a}x² + ${params.b}x + ${params.c}`
+        },
+        cubic: {
+            sliders: [{id:'a',label:'a',min:-1,max:1,step:0.1,def:0.5},{id:'c',label:'c',min:-4,max:4,step:0.1,def:-2}],
+            calc: x => params.a*x*x*x + params.c*x,
+            fmt: () => `y = ${params.a}x³ + ${params.c}x`
+        },
+        power: {
+            sliders: [{id:'a',label:'指数 a',min:-2,max:3,step:0.5,def:2}],
+            calc: x => x < 0 && params.a%1!==0 ? NaN : Math.pow(x, params.a),
+            fmt: () => `y = x^{${params.a}}`
+        },
+        inverse: {
+            sliders: [{id:'k',label:'k',min:-5,max:5,step:0.5,def:2}],
+            calc: x => x===0?NaN:params.k/x,
+            fmt: () => `y = ${params.k}/x`
+        },
+        exp: {
+            sliders: [{id:'a',label:'底数 a',min:0.1,max:4,step:0.1,def:2}],
+            calc: x => Math.pow(params.a, x),
+            fmt: () => `y = ${params.a}ˣ`
+        },
+        log: {
+            sliders: [{id:'a',label:'底数 a',min:0.1,max:4,step:0.1,def:2}],
+            calc: x => x<=0?NaN:Math.log(x)/Math.log(params.a),
+            fmt: () => `y = log_{${params.a}}x`
+        },
+        trig: {
+            sliders: [{id:'a',label:'A',min:0.5,max:3,step:0.1,def:2},{id:'b',label:'ω',min:0.5,max:3,step:0.1,def:1}],
+            calc: x => params.a*Math.sin(params.b*x),
+            fmt: () => `y = ${params.a}sin(${params.b}x)`
+        },
+        tick: {
+            sliders: [{id:'a',label:'a',min:0.1,max:5,step:0.5,def:2}],
+            calc: x => x===0?NaN:x + params.a/x,
+            fmt: () => `y = x + ${params.a}/x`
+        },
+        abs: {
+            sliders: [{id:'a',label:'a',min:0,max:5,step:0.5,def:3}],
+            calc: x => Math.abs(x*x - params.a),
+            fmt: () => `y = |x² - ${params.a}|`
+        }
+    };
+
+    function draw() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.width / dpr, h = canvas.height / dpr;
+        const cx = w/2, cy = h/2;
+        ctx.clearRect(0,0,w,h);
+
+        // 轴与网格
+        ctx.strokeStyle = '#eee'; ctx.beginPath();
+        for(let i=-10;i<=10;i++){
+            let p = toCanvas(i,0); ctx.moveTo(p.cx,0); ctx.lineTo(p.cx,h);
+            let p2 = toCanvas(0,i); ctx.moveTo(0,p2.cy); ctx.lineTo(w,p2.cy);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = '#aaa'; ctx.beginPath();
+        ctx.moveTo(0,cy); ctx.lineTo(w,cy); ctx.moveTo(cx,0); ctx.lineTo(cx,h); ctx.stroke();
+
+        const cfg = configs[funcSelect.value];
+        equationText.innerText = cfg.fmt();
+
+        ctx.strokeStyle = '#0366d6'; ctx.lineWidth = 2.5; ctx.beginPath();
+        let started = false;
+        for(let px=0; px<=w; px+=1){
+            let mx = (px - cx)/scale;
+            let my = cfg.calc(mx);
+            if(isNaN(my) || Math.abs(my)>20) { started=false; continue; }
+            let p = toCanvas(mx, my);
+            if(!started) { ctx.moveTo(p.cx, p.cy); started=true; }
+            else ctx.lineTo(p.cx, p.cy);
+        }
+        ctx.stroke();
+    }
+
+    function init() {
+        const cfg = configs[funcSelect.value];
+        slidersContainer.innerHTML = '';
+        cfg.sliders.forEach(s => {
+            params[s.id] = s.def;
+            const div = document.createElement('div');
+            div.className = 'slider-group';
+            div.innerHTML = `<div class="slider-header"><span>${s.label}</span><span class="slider-value" id="v_${s.id}">${s.def}</span></div>
+                             <input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.def}">`;
+            div.querySelector('input').oninput = e => {
+                let v = parseFloat(e.target.value);
+                if((funcSelect.value==='exp'||funcSelect.value==='log')&&s.id==='a'&&Math.abs(v-1)<0.05) v=1.1;
+                params[s.id] = v;
+                document.getElementById(`v_${s.id}`).innerText = v;
+                draw();
+            };
+            slidersContainer.appendChild(div);
+        });
+        setupCanvas();
+    }
+
+    window.addEventListener('resize', setupCanvas);
+    funcSelect.onchange = init;
+    init();
+</script>
+
+</body>
+</html>
